@@ -1,0 +1,76 @@
+version: "3.9"
+
+services:
+  # ── PostgreSQL ──────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: simbk_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       simbk_fleet
+      POSTGRES_USER:     fleetuser
+      POSTGRES_PASSWORD: fleetpassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fleetuser -d simbk_fleet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (for caching & sessions) ──────────────
+  redis:
+    image: redis:7-alpine
+    container_name: simbk_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
+  # ── Next.js App ──────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simbk_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      DATABASE_URL:       "postgresql://fleetuser:fleetpassword@postgres:5432/simbk_fleet?schema=public"
+      NEXTAUTH_URL:       "http://localhost:3000"
+      NEXTAUTH_SECRET:    "change-this-in-production-minimum-32-characters"
+      JWT_SECRET:         "change-this-jwt-secret-in-production"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      NODE_ENV:           "production"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./prisma:/app/prisma
+
+  # ── Nginx reverse proxy ──────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: simbk_nginx
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    profiles:
+      - production
+
+volumes:
+  postgres_data:
+  redis_data:

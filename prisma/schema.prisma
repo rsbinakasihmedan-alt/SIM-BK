@@ -1,0 +1,312 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN_KENDARAAN
+  DRIVER
+  KEPALA_OPERASIONAL
+  DIREKSI
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(DRIVER)
+  avatar    String?
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  driver        Driver?
+  notifications Notification[]
+
+  @@map("users")
+}
+
+enum DriverStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+model Driver {
+  id         String       @id @default(cuid())
+  userId     String       @unique
+  nik        String       @unique
+  simNumber  String
+  simType    String
+  simExpiry  DateTime
+  rating     Float        @default(5.0)
+  totalTrips Int          @default(0)
+  totalKm    Float        @default(0)
+  status     DriverStatus @default(ACTIVE)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  user           User      @relation(fields: [userId], references: [id])
+  trips          Trip[]
+  fuelLogs       FuelLog[]
+  currentVehicle Vehicle?  @relation("CurrentDriver")
+
+  @@map("drivers")
+}
+
+enum VehicleCategory {
+  AMBULANS
+  BUS
+  MOBIL_OPERASIONAL
+  MOBIL_DIREKSI
+  KENDARAAN_LOGISTIK
+  KENDARAAN_MAINTENANCE
+}
+
+enum VehicleStatus {
+  AKTIF
+  STANDBY
+  BERJALAN
+  MAINTENANCE
+  TIDAK_AKTIF
+}
+
+model Vehicle {
+  id              String          @id @default(cuid())
+  code            String          @unique
+  name            String
+  category        VehicleCategory
+  plateNumber     String          @unique
+  brand           String
+  model           String
+  year            Int
+  color           String
+  fuelCapacity    Float
+  currentKm       Float           @default(0)
+  status          VehicleStatus   @default(AKTIF)
+  isEmergency     Boolean         @default(false)
+  currentDriverId String?         @unique
+  lastLatitude    Float?
+  lastLongitude   Float?
+  lastSpeed       Float?          @default(0)
+  lastLocation    String?
+  lastSeenAt      DateTime?
+  imageUrl        String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  currentDriver Driver?          @relation("CurrentDriver", fields: [currentDriverId], references: [id])
+  trips         Trip[]
+  fuelLogs      FuelLog[]
+  maintenance   MaintenanceLog[]
+  documents     VehicleDocument[]
+  gpsLogs       GpsLog[]
+
+  @@map("vehicles")
+}
+
+model VehicleDocument {
+  id         String   @id @default(cuid())
+  vehicleId  String
+  type       String
+  number     String
+  issueDate  DateTime
+  expiryDate DateTime
+  fileUrl    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_documents")
+}
+
+enum TripStatus {
+  PLANNED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum TripPurpose {
+  ANTAR_PASIEN
+  JEMPUT_PASIEN
+  EMERGENCY
+  OPERASIONAL
+  KUNJUNGAN_DINAS
+  ANTAR_JEMPUT_KARYAWAN
+  LOGISTIK
+  LAINNYA
+}
+
+model Trip {
+  id            String      @id @default(cuid())
+  tripNumber    String      @unique @default(cuid())
+  vehicleId     String
+  driverId      String
+  status        TripStatus  @default(PLANNED)
+  purpose       TripPurpose @default(OPERASIONAL)
+  origin        String
+  destination   String
+  notes         String?
+  departureTime DateTime
+  arrivalTime   DateTime?
+  startKm       Float
+  endKm         Float?
+  totalDistance Float?
+  fuelConsumed  Float?
+  efficiency    Float?
+  passengers    Int?
+  isEmergency   Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  driver  Driver  @relation(fields: [driverId], references: [id])
+
+  @@map("trips")
+}
+
+model FuelLog {
+  id           String   @id @default(cuid())
+  vehicleId    String
+  driverId     String
+  date         DateTime
+  spbu         String
+  fuelType     String   @default("Pertalite")
+  liters       Float
+  pricePerLiter Float
+  totalCost    Float
+  odometer     Float
+  prevOdometer Float?
+  kmDiff       Float?
+  efficiency   Float?
+  receiptUrl   String?
+  isAnomaly    Boolean  @default(false)
+  anomalyNote  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  driver  Driver  @relation(fields: [driverId], references: [id])
+
+  @@map("fuel_logs")
+}
+
+enum MaintenanceType {
+  SERVIS_RUTIN
+  GANTI_OLI
+  GANTI_BAN
+  GANTI_FILTER
+  SERVICE_AC
+  TUNE_UP
+  BODY_REPAIR
+  LAINNYA
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model MaintenanceLog {
+  id              String            @id @default(cuid())
+  vehicleId       String
+  type            MaintenanceType
+  status          MaintenanceStatus @default(SCHEDULED)
+  scheduledDate   DateTime
+  completedDate   DateTime?
+  scheduledKm     Float?
+  completedKm     Float?
+  workshop        String?
+  cost            Float?
+  description     String?
+  nextServiceKm   Float?
+  nextServiceDate DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@map("maintenance_logs")
+}
+
+model GpsLog {
+  id        String   @id @default(cuid())
+  vehicleId String
+  latitude  Float
+  longitude Float
+  speed     Float    @default(0)
+  heading   Float?
+  altitude  Float?
+  accuracy  Float?
+  timestamp DateTime @default(now())
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@index([vehicleId, timestamp])
+  @@map("gps_logs")
+}
+
+enum NotificationType {
+  BBM_ANOMALI
+  MAINTENANCE_REMINDER
+  DOCUMENT_EXPIRED
+  GEOFENCE_ALERT
+  EMERGENCY
+  SYSTEM
+  DRIVER_ALERT
+  GPS_OFFLINE
+}
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model Notification {
+  id        String               @id @default(cuid())
+  userId    String?
+  type      NotificationType
+  severity  NotificationSeverity @default(INFO)
+  title     String
+  message   String
+  vehicleId String?
+  isRead    Boolean              @default(false)
+  createdAt DateTime             @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model EmergencyDispatch {
+  id              String   @id @default(cuid())
+  vehicleId       String
+  driverId        String?
+  status          String   @default("REQUESTED")
+  callerName      String?
+  callerPhone     String?
+  patientName     String?
+  pickupAddress   String
+  destinationName String?
+  requestedAt     DateTime @default(now())
+  dispatchedAt    DateTime?
+  arrivedAt       DateTime?
+  completedAt     DateTime?
+  eta             Int?
+  notes           String?
+
+  @@map("emergency_dispatches")
+}
