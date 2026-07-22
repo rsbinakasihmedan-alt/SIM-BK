@@ -1,205 +1,228 @@
-# 🏥 RS. BINA KASIH — Fleet Management System v2.0
+# SIM-BK Fleet Management System
 
-> Sistem Enterprise Fleet Management untuk rumah sakit, dibangun dengan **Next.js 15**, **TypeScript**, **Prisma**, **PostgreSQL**, dan **Tailwind CSS v4**.
+Sistem Informasi Manajemen Armada Kendaraan RS. Bina Kasih — Medan.
 
----
-
-## 🚀 Tech Stack
-
-| Layer      | Technology                          |
-|------------|-------------------------------------|
-| Frontend   | Next.js 15 (App Router) + React 19  |
-| Styling    | Tailwind CSS v4 + Radix UI          |
-| Backend    | Next.js API Routes (Edge-ready)     |
-| Database   | PostgreSQL + Prisma ORM             |
-| Auth       | JWT (jose) + HTTP-only cookies      |
-| Charts     | Recharts                            |
-| Maps       | Leaflet.js (dynamic import)         |
-| Realtime   | Socket.io (prepared)                |
-| Deployment | Docker + Nginx + PM2                |
+Built with **Next.js 15**, **TypeScript**, **Tailwind CSS**, **Prisma ORM**, dan **PostgreSQL**.
 
 ---
 
-## ✨ Fitur Utama
+## Tech Stack
 
-- 📊 **Dashboard Realtime** — KPI cards, live map, tren BBM, notifikasi
-- 🚗 **Manajemen Kendaraan** — CRUD armada dengan filter & status live
-- 🗺️ **Trip Tracking** — Input trip, tracking rute, complete trip
-- ⛽ **Konsumsi BBM** — Input BBM, deteksi anomali otomatis, analisis km/L
-- 🔧 **Perawatan** — Jadwal servis, reminder, riwayat maintenance
-- 👤 **Pengemudi** — Data driver, rating, statistik perjalanan
-- 🔔 **Notifikasi** — Alert BBM, geofence, dokumen expired, emergency
-- 📈 **Laporan** — Generate PDF/Excel, AI insights, top driver
-- ⚙️ **Pengaturan** — Profil RS, akun, notifikasi, keamanan
-- 🔐 **Multi-Role Auth** — Super Admin, Kepala Ops, Driver, Direksi
+| Layer | Technology |
+|-------|-----------|
+| Frontend | Next.js 15 (App Router), React 19, Tailwind CSS |
+| Backend | Next.js API Routes (Edge + Node) |
+| Database | PostgreSQL + Prisma ORM |
+| Auth | JWT (jose) + httpOnly Cookie |
+| Map | Leaflet.js (OpenStreetMap) |
+| UI Components | Custom (Radix-free) |
 
 ---
 
-## 🛠️ Setup Development
+## Cara Setup Lokal (Dev)
 
-### 1. Prerequisites
+### 1. Clone repo
+
 ```bash
-node >= 18
-npm >= 9
-PostgreSQL >= 14
+git clone https://github.com/rsbinakasihmedan-alt/SIM-BK.git
+cd SIM-BK
 ```
 
-### 2. Clone & Install
+### 2. Install dependencies
+
 ```bash
-cd sim-bk-fleet
 npm install
 ```
 
-### 3. Environment
-```bash
-cp .env.production .env
-# Edit .env sesuaikan DATABASE_URL & secrets
+### 3. Buat file `.env`
+
+Buat file `.env` di root folder (jangan commit file ini):
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/simbk_fleet"
+JWT_SECRET="ganti-dengan-string-random-minimal-32-karakter"
+NODE_ENV="development"
 ```
 
-### 4. Database
+> Minta `DATABASE_URL` dan `JWT_SECRET` yang aktif ke tech lead / admin.
+
+### 4. Setup database
+
 ```bash
-npx prisma generate        # Generate Prisma Client
-npx prisma migrate dev     # Run migrations
-npx tsx prisma/seed.ts     # Seed demo data
+# Push schema ke database
+npx prisma db push
+
+# Generate Prisma client
+npx prisma generate
+
+# Seed data awal (akun, kendaraan, driver demo)
+npx prisma db seed
 ```
 
-### 5. Run
+### 5. Jalankan dev server
+
 ```bash
 npm run dev
 ```
 
-Buka **http://localhost:3000**
+Buka `http://localhost:3000`
 
 ---
 
-## 🐳 Deploy dengan Docker
+## Akun Login (Development)
 
-```bash
-# Development
-docker-compose up -d postgres redis
-npm run dev
+| Role | Email | Password |
+|------|-------|----------|
+| Super Admin | `admin@binakasih.co.id` | `password123` |
+| Kepala Operasional | `kaops@binakasih.co.id` | `password123` |
+| Driver | `budi@binakasih.co.id` | `password123` |
+| Driver | `ahmad@binakasih.co.id` | `password123` |
 
-# Production (full stack)
-docker-compose --profile production up -d --build
-
-# Check logs
-docker-compose logs -f app
-```
+> **Ganti semua password ini sebelum deploy ke production!**
 
 ---
 
-## 🖥️ Deploy ke VPS
-
-### Requirements
-- Ubuntu 22.04 / Debian 12
-- Node.js 20
-- PostgreSQL 16
-- Nginx
-- PM2
-
-### Steps
-```bash
-# 1. Clone repository ke VPS
-git clone <repo> /var/www/simbk-fleet
-cd /var/www/simbk-fleet
-
-# 2. Setup environment
-cp .env.production .env
-nano .env   # Edit dengan kredensial production
-
-# 3. Run deploy script
-chmod +x deploy.sh
-./deploy.sh
-
-# 4. Setup Nginx
-sudo cp nginx/nginx.conf /etc/nginx/sites-available/simbk
-sudo ln -s /etc/nginx/sites-available/simbk /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
----
-
-## 👤 Demo Credentials
-
-| Role              | Email                          | Password     |
-|-------------------|--------------------------------|--------------|
-| Super Admin       | admin@binakasih.co.id          | password123  |
-| Kepala Operasional| kaops@binakasih.co.id          | password123  |
-| Driver            | budi@binakasih.co.id           | password123  |
-
----
-
-## 📁 Project Structure
+## Struktur Folder
 
 ```
 sim-bk-fleet/
 ├── app/
-│   ├── (dashboard)/          # Protected dashboard routes
-│   │   ├── dashboard/        # Main dashboard
-│   │   ├── kendaraan/        # Vehicle management
-│   │   ├── trip/             # Trip tracking
-│   │   ├── bbm/              # Fuel management
-│   │   ├── perawatan/        # Maintenance
-│   │   ├── pengemudi/        # Driver management
-│   │   ├── notifikasi/       # Notifications
-│   │   ├── laporan/          # Reports & analytics
+│   ├── (dashboard)/          # Semua halaman setelah login
+│   │   ├── dashboard/        # Halaman utama (berbeda untuk admin vs driver)
+│   │   ├── trip/             # Trip & Tracking + live map
+│   │   ├── kendaraan/        # Manajemen kendaraan
+│   │   ├── pengemudi/        # Manajemen driver
+│   │   ├── bbm/              # Konsumsi BBM
+│   │   ├── perawatan/        # Jadwal perawatan
+│   │   ├── laporan/          # Evaluasi & laporan
+│   │   ├── notifikasi/       # Notifikasi per-user
 │   │   └── pengaturan/       # Settings
-│   ├── api/                  # API routes
+│   ├── api/                  # REST API endpoints
 │   │   ├── auth/             # Login, logout, me
-│   │   ├── vehicles/         # CRUD vehicles
-│   │   ├── trips/            # Trip management
-│   │   ├── fuel/             # Fuel logs
-│   │   ├── maintenance/      # Maintenance logs
-│   │   ├── drivers/          # Driver management
-│   │   ├── notifications/    # Notifications
-│   │   ├── gps/              # GPS tracking
-│   │   └── dashboard/        # Dashboard stats
-│   ├── login/                # Login page
-│   └── layout.tsx
+│   │   ├── vehicles/         # CRUD kendaraan
+│   │   ├── drivers/          # CRUD driver
+│   │   ├── trips/            # CRUD trip
+│   │   ├── fuel/             # CRUD BBM
+│   │   ├── maintenance/      # CRUD perawatan
+│   │   ├── gps/              # GPS tracking + live + simulate
+│   │   └── notifications/    # Notifikasi
+│   └── login/                # Halaman login
 ├── components/
-│   ├── dashboard/            # Dashboard-specific
+│   ├── dashboard/            # Komponen khusus dashboard (map, chart, KPI)
+│   ├── gps/                  # GPS tracker (kirim lokasi dari HP driver)
 │   ├── layout/               # Sidebar, Topbar
-│   └── ui/                   # Reusable UI components
+│   └── ui/                   # Komponen UI reusable (Button, Modal, Card, dll)
 ├── lib/
-│   ├── auth.ts               # JWT auth logic
-│   ├── prisma.ts             # Prisma client
-│   └── utils.ts              # Utility functions
+│   ├── auth.ts               # JWT sign/verify (Edge-compatible)
+│   ├── auth-node.ts          # bcrypt hash/verify (Node.js only)
+│   ├── driver-context.ts     # Helper resolve driverId dari session
+│   ├── prisma.ts             # Prisma client singleton
+│   └── utils.ts              # Format currency, date, number, dll
+├── middleware.ts             # RBAC route guard
 ├── prisma/
 │   ├── schema.prisma         # Database schema
-│   └── seed.ts               # Demo data seeder
-├── types/index.ts            # TypeScript types
-├── middleware.ts             # Auth middleware
-├── Dockerfile                # Docker config
-├── docker-compose.yml        # Docker Compose
-└── deploy.sh                 # Deployment script
+│   └── seed.ts               # Data awal untuk development
+└── types/
+    └── index.ts              # TypeScript global types
 ```
 
 ---
 
-## 🔌 API Endpoints
+## Role & Akses
 
-| Method | Endpoint                        | Description              |
-|--------|---------------------------------|--------------------------|
-| POST   | /api/auth/login                 | Login                    |
-| POST   | /api/auth/logout                | Logout                   |
-| GET    | /api/auth/me                    | Current user             |
-| GET    | /api/dashboard                  | Dashboard stats          |
-| GET    | /api/vehicles                   | List vehicles            |
-| POST   | /api/vehicles                   | Add vehicle              |
-| PATCH  | /api/vehicles/:id               | Update vehicle           |
-| GET    | /api/trips                      | List trips               |
-| POST   | /api/trips                      | Start trip               |
-| POST   | /api/trips/:id/complete         | Complete trip            |
-| GET    | /api/fuel                       | Fuel logs                |
-| POST   | /api/fuel                       | Add fuel log             |
-| GET    | /api/maintenance                | Maintenance logs         |
-| POST   | /api/maintenance                | Schedule maintenance     |
-| GET    | /api/drivers                    | List drivers             |
-| POST   | /api/drivers                    | Add driver               |
-| GET    | /api/notifications              | Notifications            |
-| POST   | /api/notifications/mark-read    | Mark all as read         |
-| POST   | /api/gps                        | Update GPS position      |
+| Role | Akses |
+|------|-------|
+| `SUPER_ADMIN` | Semua fitur |
+| `KEPALA_OPERASIONAL` | Semua fitur kecuali pengaturan sistem |
+| `ADMIN_KENDARAAN` | Kendaraan, BBM, Perawatan, Trip |
+| `DRIVER` | Dashboard personal, Trip sendiri, Notifikasi sendiri |
+| `DIREKSI` | Read-only semua fitur |
 
 ---
 
-*Built with ❤️ for RS. Bina Kasih — Melayani dengan Kasih*
+## Git Workflow untuk Tim
+
+### Branch naming convention
+
+```
+main          → production-ready, protected
+develop       → integrasi semua fitur
+feature/xxx   → fitur baru (dari develop)
+fix/xxx       → bugfix (dari develop)
+hotfix/xxx    → bugfix urgent (dari main)
+```
+
+### Alur kerja
+
+```bash
+# 1. Selalu mulai dari develop
+git checkout develop
+git pull origin develop
+
+# 2. Buat branch baru untuk fitur/fix
+git checkout -b feature/nama-fitur
+
+# 3. Kerjakan, commit dengan pesan yang jelas
+git add .
+git commit -m "feat: tambah fitur export laporan PDF"
+
+# 4. Push branch
+git push origin feature/nama-fitur
+
+# 5. Buat Pull Request ke develop di GitHub
+# 6. Minta review dari 1 anggota tim lain
+# 7. Merge setelah approved
+```
+
+### Format commit message
+
+```
+feat: tambah fitur baru
+fix: perbaiki bug login driver
+refactor: simplifikasi komponen sidebar  
+style: perbaiki padding dashboard
+docs: update README
+chore: update dependencies
+```
+
+---
+
+## Environment Variables
+
+File `.env` **tidak boleh di-commit**. Minta ke tech lead:
+
+| Variable | Keterangan |
+|----------|-----------|
+| `DATABASE_URL` | Connection string PostgreSQL |
+| `JWT_SECRET` | Secret key JWT minimal 32 karakter |
+| `NODE_ENV` | `development` atau `production` |
+
+---
+
+## Deploy
+
+Lihat `Dockerfile` dan `docker-compose.yml` untuk deployment dengan Docker.
+
+```bash
+# Build image
+docker compose build
+
+# Jalankan
+docker compose up -d
+```
+
+Atau bisa deploy ke **Vercel** (frontend) + **Supabase/Neon** (database).
+
+---
+
+## Kontak Tim
+
+| Peran | Nama | Kontak |
+|-------|------|--------|
+| Tech Lead | - | - |
+| Backend | - | - |
+| Frontend | - | - |
+
+---
+
+*RS. Bina Kasih Fleet Management System v2.0 — 2026*
